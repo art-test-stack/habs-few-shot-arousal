@@ -1,0 +1,6 @@
+{
+  "description": "Synthetic ratings for the CPU smoke check",
+  "support": [5, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+  "query": [6, 8],
+  "cold_prediction": 4
+}

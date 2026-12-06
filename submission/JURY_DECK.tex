@@ -1,0 +1,160 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{graphicx}
+\definecolor{habsInk}{HTML}{162532}
+\definecolor{habsMuted}{HTML}{495E6D}
+\definecolor{habsTeal}{HTML}{006C63}
+\definecolor{habsRule}{HTML}{DAE6E7}
+\definecolor{habsCard}{HTML}{ECF5F4}
+\setbeamercolor{normal text}{fg=habsInk,bg=white}
+\setbeamercolor{frametitle}{fg=habsInk}
+\setbeamercolor{structure}{fg=habsTeal}
+\setbeamercolor{metric card}{fg=habsInk,bg=habsCard}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\textcolor{habsTeal}{\textbullet}}
+\setbeamertemplate{frametitle}{%
+  \vspace{3mm}\insertframetitle\par\vspace{1.7mm}%
+  {\color{habsRule}\rule{\linewidth}{.7pt}}%
+}
+\setbeamertemplate{footline}{%
+  \hspace{8mm}\color{habsMuted}\scriptsize HABS Neuro-AI Hackathon%
+  \hfill\insertframenumber/\inserttotalframenumber\hspace{8mm}\vspace{2.8mm}%
+}
+\hypersetup{
+  colorlinks,
+  urlcolor=habsTeal,
+  pdftitle={How many ratings does a new player need?}
+}
+
+\newcommand{\card}[2]{%
+  \begin{beamercolorbox}[wd=\linewidth,sep=2.2mm]{metric card}
+    {\bfseries #1\par}\vspace{.6mm}{\small #2\par}
+  \end{beamercolorbox}%
+}
+\newcommand{\metric}[2]{%
+  {\color{habsTeal}\huge\bfseries #1\par}\vspace{.4mm}{\small #2\par}%
+}
+\newcommand{\sources}[1]{\par\vspace{2.5mm}{\scriptsize #1\par}}
+\newcommand{\source}[2]{\href{#1}{#2}}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \vspace*{1mm}
+  {\small\color{habsTeal}\bfseries HABS NEURO-AI HACKATHON\par}
+  \vspace{4mm}
+  {\LARGE\bfseries How many ratings does\par a new player need?\par}
+  \vspace{3mm}
+  {\large\color{habsMuted} Few-shot arousal calibration across sensors and sessions\par}
+  \vspace{9mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.31\textwidth}\card{Calibration time}{How many self-ratings?}
+    \column{.33\textwidth}\card{Sensor setup}{How much hardware?}
+    \column{.31\textwidth}\card{Return sessions}{Does calibration carry over?}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{HABS recordings and benchmark subset}
+  \begin{columns}[T,onlytextwidth]
+    \column{.31\textwidth}\metric{383}{Unique participants in the study\\690 recordings, 252 clips}
+    \column{.32\textwidth}\metric{27,221}{Trials with arousal ratings\\317 IDs in the pinned release}
+    \column{.31\textwidth}\metric{3,155}{Eligible Day 1 trials\\92 IDs from 99 recordings}
+  \end{columns}
+  \vspace{4mm}
+  \card{What we used}{\texttt{PREPROCESSED} emotion-video BDFs and their post-clip 1--9 ratings. \texttt{CURATED} BDFs, resting-state recordings, and artefact recordings were excluded.}
+  \sources{\source{https://github.com/HABS-BRAIN/habs-hackathon-template/blob/c1fef43c2073c90a3eb84d23d8d12936b13e293e/docs/Dataset_Paper.pdf}{HABS NeuroAI Team (2026), dataset manuscript}
+    \enspace\textperiodcentered\enspace \source{https://huggingface.co/datasets/HABSteam/multimodal-eeg-emotion/tree/3fea05994e17494a4da6b1d50ad7b7e8d4cdb096}{HABS release (2026), rev. 3fea059}}
+\end{frame}
+
+\begin{frame}{Day 1 tests new IDs and new clips}
+  \begin{columns}[T,onlytextwidth]
+    \column{.31\textwidth}\card{Fit}{Exclude test participant IDs and test clips in each of 20 folds.}
+    \column{.32\textwidth}\card{Calibrate}{Reveal the first 0--12 ratings from other clips in chronological order.}
+    \column{.31\textwidth}\card{Score}{Use the same held trials after the twelfth calibration clip.}
+  \end{columns}
+  \vspace{5mm}
+  {\large\bfseries 341 later trials $\cdot$ 77 held IDs $\cdot$ 146 clips\par}
+  \vspace{2mm}
+  {\small Accuracy target below 1.0 mean absolute error (MAE), with equal weight per ID.\par}
+  \sources{\source{https://doi.org/10.64898/2026.06.12.731889}{Gerster et al. (2026), bioRxiv, on stimulus identity in FACED}}
+\end{frame}
+
+\begin{frame}{Four ways to estimate arousal}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+      \card{Clip metadata}{Clip tags, theme text and early self-ratings}
+      \vspace{2.5mm}
+      \card{Metadata + one-lead ECG}{Heart rate and heartbeat variability}
+    \column{.47\textwidth}
+      \card{Metadata + six-lead EEG}{Frozen REVE-Base features}
+      \vspace{2.5mm}
+      \card{Full multimodal}{Clip prior, 18-lead EEG with ECG, skin conductance and respiration, then a REVE--Timestral correction.}
+  \end{columns}
+  \vspace{2.6mm}
+  {\small The paper also compares physiological ridge and 18- or 54-lead EEGPT corrections.\par}
+  \sources{\source{https://doi.org/10.1109/CVPR52729.2023.00276}{OpenCLIP, Cherti et al. (CVPR 2023)}
+    \enspace\textperiodcentered\enspace\source{https://doi.org/10.52202/085713-0760}{REVE, El Ouahidi et al. (NeurIPS 2025)}\par
+    \source{https://arxiv.org/abs/2610.37585}{Timestral, Petralia et al. (2026)}
+    \enspace\textperiodcentered\enspace\source{https://doi.org/10.52202/079017-1239}{EEGPT, Wang et al. (NeurIPS 2024)}}
+\end{frame}
+
+\begin{frame}{Arousal error across rating budgets}
+  \begin{columns}[c,onlytextwidth]
+    \column{.70\textwidth}
+      \includegraphics[width=\linewidth]{figures/calibration-dose.pdf}
+    \column{.27\textwidth}
+      \card{Full model}{Day 1 MAE ranged from 1.268 to 1.539 across budgets.}
+      \vspace{2.5mm}
+      \card{Smaller setups}{About 1.40 MAE at twelve ratings.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Group gains and individual reliability}
+  \begin{columns}[c,onlytextwidth]
+    \column{.64\textwidth}
+      \includegraphics[width=\linewidth]{figures/calibration-change.pdf}
+    \column{.32\textwidth}
+      {\small\bfseries First detectable gain\par}
+      {\small 2 vs. 0 ratings\par $-0.160$\quad $[-0.293,-0.026]$\par}
+      \vspace{2.5mm}
+      {\small\bfseries 54 vs. 18 EEGPT leads\par}
+      {\small Small observed gains. The paired intervals included zero.\par}
+  \end{columns}
+  \vspace{3mm}
+  \card{Individual error}{Between 19 and 28 of 77 held IDs averaged under 1.0 MAE, depending on the budget.}
+\end{frame}
+
+\begin{frame}{Does Day 1 calibration carry over?}
+  \begin{columns}[c,onlytextwidth]
+    \column{.68\textwidth}
+      \includegraphics[width=\linewidth]{figures/cross-day.pdf}
+    \column{.29\textwidth}
+      \card{Day 2}{Full + EEGPT beat ridge at every budget. The effect of carrying ratings forward remained uncertain.}
+      \vspace{2.5mm}
+      \card{Day 3}{Descriptive results from three returning held IDs.}
+  \end{columns}
+  {\small Full model with 54-lead EEGPT. Only Day 1 ratings entered calibration.\par}
+\end{frame}
+
+\begin{frame}{A short calibration is still an open goal}
+  \noindent{\small Early ratings helped on Day 1. Pooled MAE stayed above 1.0 at every budget.\par}
+  \vspace{3mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+      \card{Returning players}{Compare Day 1 carryover, a short resting~baseline, and a few fresh self-ratings.}
+      \vspace{2.5mm}
+      \card{When to stop?}{Compare fixed and uncertainty-based budgets from the first trial in play.}
+    \column{.47\textwidth}
+      \card{Which electrodes?}{Select headset layouts inside training folds. Share the montage across EEG branches.}
+      \vspace{2.5mm}
+      \card{What does physiology add?}{Match metadata-only, physiology-only and fused models, then test adaptive pacing in play.}
+  \end{columns}
+  \sources{\source{https://doi.org/10.1109/TAMD.2015.2431497}{Zheng and Lu (2015)}
+    \enspace\textperiodcentered\enspace \source{https://doi.org/10.1016/j.bspc.2021.103289}{Bhosale et al. (2022)}
+    \enspace\textperiodcentered\enspace \source{https://arxiv.org/abs/2610.03618v2}{Kong et al. (2026)}\par
+    \source{https://doi.org/10.1007/s12193-014-0159-y}{Parnandi and Gutierrez-Osuna (2015)}}
+\end{frame}
+
+\end{document}

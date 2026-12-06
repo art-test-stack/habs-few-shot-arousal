@@ -1,0 +1,188 @@
+\documentclass[a4paper]{article}
+
+\usepackage[margin=19mm]{geometry}
+\usepackage{graphicx}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+\setlength{\textfloatsep}{14pt plus 2pt minus 4pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\providecommand{\doi}[1]{\href{https://doi.org/#1}{doi: #1}}
+\hypersetup{
+  pdftitle={Few-Shot Arousal Calibration Across Sensor Configurations},
+  pdfsubject={HABS Neuro-AI Hackathon research paper}
+}
+
+\title{Few-Shot Arousal Calibration Across Sensor Configurations}
+\author{HABS Neuro-AI Hackathon research submission}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We asked how many self-ratings are needed to personalize arousal estimates, how the answer depends on the sensors, and whether calibration carries across sessions. We used preprocessed HABS emotion-video recordings and excluded resting-state data. Across 341 Day~1 trials from 77 held IDs, the full model showed its first statistically detectable improvement at two ratings and reached 1.268 mean absolute error (MAE) at twelve. Its 54-lead EEGPT extension scored 1.615--1.695 MAE on Day~2 (31 held IDs). It outperformed physiological ridge across budgets. Intervals for the added effect of Day~1 ratings included zero. Day~3 covered three held IDs. The minimum budget for reliable individual calibration remains open.
+\end{abstract}
+
+\section{Introduction}
+
+A game could use an estimate of a player's arousal to adjust pacing. Each self-rating and each additional sensor adds setup cost. We use post-clip arousal self-reports as an offline proxy and set a target below 1.0 MAE on the 1--9 scale.
+
+We examine how error changes with zero to twelve early ratings, how much one-lead ECG or six-lead EEG adds to clip metadata, and whether a calibration carries into a later session. The Day~1 benchmark holds out IDs and clips jointly because models can exploit repeated stimuli \citep{gerster2026stimulus}. The return-session evaluation holds out IDs and allows familiar clips.
+
+\section{Related Work}
+
+With 20 reference samples from an unseen DEAP participant, \citet{bhosale2022calibration} improved arousal classification accuracy by 7.53 percentage points over a supervised comparator. In leave-one-subject-out classification on MAHNOB-HCI, \citet{jia2024mdnet} obtained 66.3\% arousal accuracy using EEG, ECG, and skin conductance. \citet{garg2022decoding} reported 1.372 arousal MAE on the 1--9 scale after shuffling DEAP trials into an 80/20 split.
+
+\citet{gerster2026stimulus} found that replacing stimulus-assigned labels with self-reports reduced classification accuracy on FACED. \citet{xu2026stimulus} found lower classifier accuracy under joint subject and stimulus holdout. For second-by-second arousal on familiar clips, \citet{kong2026priors} reported a reduction from 30.74 to 30.25 MAE on a 1--255 scale after adding EEG and functional near-infrared spectroscopy to a video--time prior. Their arousal fusion placed 92\% weight on that prior, which used previous viewers' ratings on the same videos.
+
+\citet{katsigiannis2018dreamer} used wearable EEG and ECG to study affect. \citet{zheng2015critical} compared reduced electrode sets for EEG emotion classification. \citet{parnandi2015adaptive} used skin conductance to adjust racing-game difficulty in real time.
+
+\section{Methods}
+
+\subsection{HABS dataset and benchmark subset}
+
+The HABS manuscript describes 383 participants, 690 recordings totaling 345 hours, and 252 ten-second videos across 84 themes and 12 intended emotion categories. An image questionnaire informed clip selection. Recordings synchronized 64-channel EEG with ECG, skin conductance, respiration, gaze, and pupil size. Participants gave post-clip 1--9 valence and arousal ratings in integer or continuous formats \citep{habs2026manuscript}.
+
+We used only \texttt{emotion-video} BDFs from the release's \texttt{PREPROCESSED} tree. We excluded the unprocessed \texttt{CURATED} recordings and the resting-state and artefact tasks from all reported HABS fits and evaluations. The release's \texttt{labels\_train.csv} supplied trial markers, self-ratings, and clip tags. It contained 27,221 arousal ratings for 317 IDs and 252 clips \citep{habs2026release}.
+
+From 99 Day~1 recordings, we retained 3,155 trials from 92 IDs and 239 clips with valid markers, complete 9.5-second onset windows, arousal ratings, and usable EEG, ECG, and skin conductance. The semantic and drift fits drew on an additional 5,004 eligible Day~1 video trials from 141 donor IDs before fold exclusions. Category variance estimation also used eligible Day~2 training ratings from other IDs. The dataset permits multiple IDs per person, so exclusion is by recorded ID.
+
+\subsection{Evaluation protocol}
+
+The benchmark uses five held-ID folds in each of four recording panels. In each fold, approximately 20\% of clips shared by the held and remaining IDs were held out. Parameter fitting and tuning excluded the held IDs and clips. Calibration consists of a held ID's first $k$ eligible ratings on other video clips ($k=0,\ldots,12$). We scored the same held-clip trials after the twelfth eligible trial at every budget. The 341 test trials from 77 IDs covered 146 clips, with a median of five trials per ID (interquartile range 2--6).
+
+For Days~2 and~3, we reused the Day~1 fold model for each returning held ID and carried over the same Day~1 rating prefix. Query features came from the return day's clip windows. The elapsed-time clock restarted at the first eligible return trial. Both models scored identical trials, including familiar clips, and return-day ratings served only as scoring targets.
+
+\subsection{Multimodal forecast and controls}
+
+The full model first predicts a clip-conditioned arousal distribution from training ratings, HABS clip tags, and OpenCLIP theme embeddings \citep{cherti2023openclip}. Early self-ratings adapt this distribution. A depthwise temporal convolution uses the first and last four seconds of the same video trial at 128~Hz from 18 EEG leads, ECG, skin conductance, and respiration. It learns residuals relative to training viewers of the same clip. The end-minus-onset output is centered on the visible calibration trials and adjusts the ordinal forecast. Elapsed time and the rating endpoints enter separate adjustments.
+
+Frozen REVE-Base \citep{elouahidi2025reve} and Timestral-28M \citep{petralia2026timestral} encode six EEG leads for the final correction. A participant-weighted median regression learns from query-minus-calibration features. Three inner ID-and-clip splits select the penalty and choose between a variance-based projection and one with four supervised directions per encoder. The supervised variant was selected in seven of twenty folds. Readout weights stay fixed as the rating prefix grows.
+
+The three smaller configurations shared a clip-metadata prior. The ECG variant added heart rate and log RMSSD of successive interbeat intervals from one lead. The EEG variant added twelve projected REVE features from six leads. These readouts learned residuals from nested six-rating episodes and were evaluated across all budgets. The ridge control \citep{hoerl1970ridge} used 25 training-standardized EEG band-power, heart-rate, and skin-conductance summaries with penalty 100. Calibration added half the mean prediction residual over the visible ratings.
+
+We added frozen EEGPT \citep{wang2024eegpt} to the full forecast. A ridge readout fit on six-rating training episodes used projected query features centered on visible calibration trials. The correction was zero with no ratings. Both montages used eight 250~ms patches from the first four seconds and a 96-dimensional projection. The 18-lead arm reused the fixed waveform montage (Fp1, Fp2, F7, F3, Fz, F4, F8, T7, C3, C4, T8, P7, P3, Pz, P4, P8, O1, O2). The 54-lead arm retained the same reference. Controls used random weights and supervised projections separating participant and clip effects.
+
+\subsection{Model development}
+
+We used OpenAI Codex to accelerate implementation, experiments, and verification. The repository recorded 490 pull requests by December 6, 2026, across experiments, tooling, and submission. Model development included repeated evaluation on the fixed benchmark.
+
+\subsection{Metrics and uncertainty}
+
+An ID $i$ with $n_i$ scored trials contributes its individual mean absolute error $e_i(k)$. We give each of the $N$ IDs on a scoring day equal weight.
+\[
+  e_i(k)=\frac{1}{n_i}\sum_{j=1}^{n_i}\left|y_{ij}-\hat{y}_{ij}(k)\right|,
+  \qquad \mathrm{MAE}(k)=\frac{1}{N}\sum_{i=1}^{N}e_i(k).
+\]
+Across-ID variance is the sample variance of $e_i(k)$ at each budget. We also evaluate within-ID concordance on pairs of distinct clips with unequal true ratings, giving half credit to predicted ties. This metric averages over the 62 IDs with at least one valid pair (793 pairs in total).
+
+We use 10,000 paired bootstrap resamples of the held IDs within each scoring day. Simultaneous 95\% intervals use the maximum absolute deviation from the observed contrasts across the budgets in each comparison. Individual contrasts use exploratory pointwise 95\% percentile intervals.
+
+\section{Results}
+
+\subsection{Rating budget and calibration accuracy}
+
+The multimodal MAE curve fell most steeply over the first two ratings and then declined more gradually, with several reversals (Figure~\ref{fig:calibration}). The first detectable change from zero was $-0.160$ at two ratings (simultaneous 95\% interval $[-0.293,-0.026]$). The change reached $-0.271$ at twelve ($[-0.405,-0.138]$, Figure~\ref{fig:contrasts}). The paired difference between six and twelve ratings was $-0.046$ (pointwise 95\% interval $[-0.110,+0.018]$). Across budgets, within-ID concordance ranged from 72.44\% to 75.39\%, and across-ID MAE variance ranged from 0.627 to 0.789 points squared.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=.81\linewidth]{figures/calibration-dose.pdf}
+  \caption{Arousal estimation on the 341 later trials scored at every rating budget. The upper panel compares participant-weighted MAE across four input configurations. The lower panel shows sample variance of multimodal MAE across the 77 held IDs.}
+  \label{fig:calibration}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=.78\linewidth]{figures/calibration-change.pdf}
+  \caption{Paired multimodal MAE differences relative to zero ratings. The band shows simultaneous 95\% participant-bootstrap intervals across the twelve nonzero budgets.}
+  \label{fig:contrasts}
+\end{figure}
+
+\subsection{Baselines and component ablations}
+
+Across the thirteen budgets, the full model scored 0.576--0.818 MAE points below ridge (Table~\ref{tab:baselines}). With at least one rating, it scored 0.040--0.134 points below clip metadata alone. Adding one-lead ECG or six-lead EEG to that metadata model changed MAE by less than 0.013 points across budgets. The full pipeline also differs in model structure.
+
+\begin{table}[!htb]
+  \centering
+  \small
+  \caption{Participant-weighted arousal MAE by number of visible self-ratings. Each budget uses the same 341 later trials. ECG and EEG use the clip-metadata prior. EEGPT adds a correction to the full model. Within each budget, unrounded MAE determines \underline{\textbf{first}}, \textbf{second}, and \underline{third} place. Exact ties share rank.}
+  \label{tab:baselines}
+  \setlength{\tabcolsep}{4.5pt}
+  \newcommand{\maefirst}[1]{\underline{\textbf{#1}}}
+  \newcommand{\maesecond}[1]{\textbf{#1}}
+  \newcommand{\maethird}[1]{\underline{#1}}
+  \begin{tabular}{rrrrrrrr}
+    \hline
+    & & \multicolumn{3}{c}{Clip metadata} & & \multicolumn{2}{c}{Full + EEGPT} \\
+    \cline{3-5}\cline{7-8}
+    Ratings & Ridge & Alone & + ECG & + EEG & Full & 18 leads & 54 leads \\
+    \hline
+    0  & 2.115 & \maefirst{1.537} & \maefirst{1.537} & \maefirst{1.537} & 1.539 & 1.539 & 1.539 \\
+    1  & 2.271 & 1.520 & 1.519 & 1.533 & \maethird{1.481} & \maesecond{1.464} & \maefirst{1.461} \\
+    2  & 2.162 & 1.478 & 1.476 & 1.487 & \maesecond{1.380} & \maethird{1.382} & \maefirst{1.375} \\
+    3  & 2.142 & 1.472 & 1.469 & 1.471 & \maefirst{1.346} & \maethird{1.355} & \maesecond{1.350} \\
+    4  & 2.115 & 1.440 & 1.435 & 1.440 & \maefirst{1.321} & \maethird{1.331} & \maesecond{1.321} \\
+    5  & 2.111 & 1.429 & 1.425 & 1.426 & \maesecond{1.299} & \maethird{1.303} & \maefirst{1.293} \\
+    6  & 2.094 & 1.423 & 1.420 & 1.419 & \maesecond{1.313} & \maethird{1.317} & \maefirst{1.309} \\
+    7  & 2.089 & 1.424 & 1.422 & 1.424 & \maesecond{1.310} & \maethird{1.317} & \maefirst{1.307} \\
+    8  & 2.090 & 1.410 & 1.406 & 1.410 & \maesecond{1.277} & \maethird{1.286} & \maefirst{1.273} \\
+    9  & 2.089 & 1.406 & 1.405 & 1.409 & \maesecond{1.278} & \maethird{1.289} & \maefirst{1.276} \\
+    10 & 2.090 & 1.410 & 1.409 & 1.407 & \maesecond{1.306} & \maethird{1.312} & \maefirst{1.300} \\
+    11 & 2.092 & 1.402 & 1.401 & 1.401 & \maesecond{1.294} & \maethird{1.299} & \maefirst{1.287} \\
+    12 & 2.085 & 1.402 & 1.399 & 1.396 & \maesecond{1.268} & \maethird{1.277} & \maefirst{1.263} \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Across the staged replay, the full model scored 0.002--0.119 MAE points below the semantic forecast. Exploratory paired intervals favored the full model from three through twelve ratings. The final frozen-encoder correction shifted MAE by $-0.056$ to $+0.003$ relative to the pre-encoder forecast across budgets.
+
+Adding 54-lead EEGPT shifted MAE by $-0.019$ to $+0.003$ across nonzero budgets, with simultaneous intervals spanning zero. The 54-lead arm scored 0.002--0.013 below the 18-lead arm, with pointwise intervals spanning zero. The pretrained 18-lead arm matched random weights within 0.021 MAE. \href{https://github.com/art-test-stack/habs-hackathon/pull/412}{Removing participant and clip effects in the 54-lead projection} increased MAE by 0.032--0.061.
+
+\subsection{Cross-day calibration}
+
+\begin{table}[!htb]
+  \centering
+  \caption{Arousal MAE by Day~1 rating count for the full model with 54-lead EEGPT and the physiological ridge. Each ID has equal weight within a scoring day. Days~1, 2, and~3 included 77, 31, and 3 held IDs and 341, 1,247, and 65 trials, respectively.}
+  \label{tab:cross-day-mae}
+  \small
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{@{}r*{6}{r}@{\hspace{16pt}}r*{6}{r}@{}}
+    \hline
+    & \multicolumn{3}{c}{Full + EEGPT} & \multicolumn{3}{c}{Physiological ridge}
+    & & \multicolumn{3}{c}{Full + EEGPT} & \multicolumn{3}{c}{Physiological ridge} \\
+    \cline{2-4}\cline{5-7}\cline{9-11}\cline{12-14}
+    Day~1 ratings & Day~1 & Day~2 & Day~3 & Day~1 & Day~2 & Day~3
+    & Day~1 ratings & Day~1 & Day~2 & Day~3 & Day~1 & Day~2 & Day~3 \\
+    \hline
+    0 & 1.539 & 1.631 & 1.400 & 2.115 & 2.053 & 1.681 & 7 & 1.307 & 1.695 & 1.221 & 2.089 & 2.076 & 1.676 \\
+    1 & 1.461 & 1.651 & 1.392 & 2.271 & 2.311 & 1.684 & 8 & 1.273 & 1.681 & 1.274 & 2.090 & 2.065 & 1.677 \\
+    2 & 1.375 & 1.629 & 1.332 & 2.162 & 2.159 & 1.701 & 9 & 1.276 & 1.673 & 1.302 & 2.089 & 2.045 & 1.676 \\
+    3 & 1.350 & 1.615 & 1.173 & 2.142 & 2.078 & 1.700 & 10 & 1.300 & 1.671 & 1.312 & 2.090 & 2.033 & 1.676 \\
+    4 & 1.321 & 1.640 & 1.236 & 2.115 & 2.084 & 1.681 & 11 & 1.287 & 1.690 & 1.332 & 2.092 & 2.049 & 1.677 \\
+    5 & 1.293 & 1.658 & 1.220 & 2.111 & 2.083 & 1.677 & 12 & 1.263 & 1.694 & 1.365 & 2.085 & 2.042 & 1.677 \\
+    6 & 1.309 & 1.643 & 1.182 & 2.094 & 2.074 & 1.677 &  &  &  &  &  &  & \\
+    \hline
+  \end{tabular}
+\end{table}
+
+On Day~2, the EEGPT pipeline scored 1.615--1.695 MAE. Simultaneous 95\% intervals favored it over ridge at every budget. The corresponding intervals for change versus zero ratings all included zero. Day~3 estimates are descriptive given the three returning IDs. Day-to-day differences also reflect changes in participant coverage and clip holdout.
+
+\section{Discussion}
+
+Only 19--28 of 77 held IDs averaged under one point of error on Day~1, depending on the budget. This variation leaves individual stopping rules open. The full pipeline's advantage over the smaller sensor setups can reflect both the inputs and the model structure.
+
+\paragraph{Future work.} With more returnees and matched clips, compare Day~1 carryover alone, a short resting-state baseline before play, and a few fresh self-ratings. A playtest could measure setup time and accuracy from the first trial under fixed and uncertainty-based stopping rules \citep{bhosale2022calibration,parnandi2015adaptive}.
+
+A headset study could select electrode layouts within training folds and share the montage and reference across EEG branches \citep{zheng2015critical}. Matched comparisons could test EEGPT in place of REVE and Timestral and isolate physiology's contribution on unseen clips and across viewers of the same clip \citep{gerster2026stimulus,kong2026priors}.
+
+\section{Conclusion}
+
+Early self-ratings improved group accuracy on Day~1, with pooled MAE above 1.0 at every budget. The full EEGPT pipeline retained an advantage over ridge on Day~2. A reliable individual rating budget and the benefit of carrying it across sessions remain open.
+
+\paragraph*{Data and code availability.} The pinned HABS release is subject to its data-use agreement \citep{habs2026release}. The \href{https://github.com/art-test-stack/habs-few-shot-arousal}{companion repository} provides the benchmark manifest, code, and results. The \href{https://github.com/art-test-stack/habs-few-shot-arousal/blob/master/VERIFICATION.md}{submission audit} records the regeneration checks.
+
+\setlength{\bibsep}{1pt}
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

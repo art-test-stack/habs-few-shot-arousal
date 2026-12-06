@@ -1,0 +1,61 @@
+{
+  "participants": 77,
+  "queries": 341,
+  "variance_estimator": "sample variance across participant MAEs (n - 1 denominator)",
+  "models": {
+    "donor_selected_encoder": [
+      {
+        "ratings": 0,
+        "mae_variance": 0.6479331198114586
+      },
+      {
+        "ratings": 1,
+        "mae_variance": 0.7055367017686214
+      },
+      {
+        "ratings": 2,
+        "mae_variance": 0.6271475840823542
+      },
+      {
+        "ratings": 3,
+        "mae_variance": 0.6394973013123606
+      },
+      {
+        "ratings": 4,
+        "mae_variance": 0.6786709549838541
+      },
+      {
+        "ratings": 5,
+        "mae_variance": 0.6629502970369979
+      },
+      {
+        "ratings": 6,
+        "mae_variance": 0.6596135397233217
+      },
+      {
+        "ratings": 7,
+        "mae_variance": 0.6645459437920445
+      },
+      {
+        "ratings": 8,
+        "mae_variance": 0.6420240135016142
+      },
+      {
+        "ratings": 9,
+        "mae_variance": 0.6665365638720153
+      },
+      {
+        "ratings": 10,
+        "mae_variance": 0.7887484019970761
+      },
+      {
+        "ratings": 11,
+        "mae_variance": 0.6567280015358388
+      },
+      {
+        "ratings": 12,
+        "mae_variance": 0.6619359531899008
+      }
+    ]
+  }
+}
